@@ -1,0 +1,860 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CineMatch - AI Movie Recommendations</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&family=Playfair+Display:wght@700;900&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            background: #0a0e27;
+            color: #ffffff;
+            overflow-x: hidden;
+        }
+
+        /* Animated Background */
+        .bg-animation {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            background: linear-gradient(135deg, #0a0e27 0%, #1a1f3a 50%, #2d1b4e 100%);
+        }
+
+        .bg-animation::before {
+            content: '';
+            position: absolute;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle, rgba(139, 92, 246, 0.1) 1px, transparent 1px);
+            background-size: 50px 50px;
+            animation: moveBackground 20s linear infinite;
+        }
+
+        @keyframes moveBackground {
+            0% { transform: translate(0, 0); }
+            100% { transform: translate(50px, 50px); }
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+            position: relative;
+            z-index: 1;
+        }
+
+        /* Header */
+        .header {
+            text-align: center;
+            padding: 60px 20px 40px;
+            position: relative;
+        }
+
+        .logo {
+            display: inline-flex;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .logo-icon {
+            width: 70px;
+            height: 70px;
+            background: linear-gradient(135deg, #8b5cf6 0%, #ec4899 100%);
+            border-radius: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 40px;
+            box-shadow: 0 10px 40px rgba(139, 92, 246, 0.4);
+            animation: float 3s ease-in-out infinite;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+
+        .logo h1 {
+            font-family: 'Playfair Display', serif;
+            font-size: 4em;
+            font-weight: 900;
+            background: linear-gradient(135deg, #8b5cf6 0%, #ec4899 50%, #f59e0b 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            letter-spacing: -2px;
+        }
+
+        .subtitle {
+            font-size: 1.3em;
+            color: #a78bfa;
+            font-weight: 300;
+            margin-bottom: 25px;
+            letter-spacing: 2px;
+        }
+
+        .status-badge {
+            display: none;
+        }
+
+        .status-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: #10b981;
+            box-shadow: 0 0 10px #10b981;
+            animation: pulse 2s ease-in-out infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .status-dot.checking {
+            background: #f59e0b;
+            box-shadow: 0 0 10px #f59e0b;
+        }
+
+        .status-dot.offline {
+            background: #ef4444;
+            box-shadow: 0 0 10px #ef4444;
+        }
+
+        /* Search Section */
+        .search-section {
+            background: linear-gradient(135deg, rgba(139, 92, 246, 0.1) 0%, rgba(236, 72, 153, 0.1) 100%);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(139, 92, 246, 0.2);
+            border-radius: 30px;
+            padding: 50px;
+            margin-bottom: 50px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .search-section::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            right: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle, rgba(139, 92, 246, 0.1) 0%, transparent 70%);
+            animation: rotate 20s linear infinite;
+        }
+
+        @keyframes rotate {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .search-container {
+            display: flex;
+            gap: 20px;
+            margin-bottom: 30px;
+            position: relative;
+            z-index: 1;
+        }
+
+        #movieInput {
+            flex: 1;
+            padding: 20px 30px;
+            font-size: 1.15em;
+            font-family: 'Poppins', sans-serif;
+            font-weight: 400;
+            border: 2px solid rgba(139, 92, 246, 0.3);
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            color: #ffffff;
+            outline: none;
+            transition: all 0.3s ease;
+        }
+
+        #movieInput::placeholder {
+            color: rgba(255, 255, 255, 0.4);
+        }
+
+        #movieInput:focus {
+            border-color: #8b5cf6;
+            background: rgba(255, 255, 255, 0.08);
+            box-shadow: 0 0 30px rgba(139, 92, 246, 0.3);
+            transform: translateY(-2px);
+        }
+
+        #searchBtn {
+            padding: 20px 50px;
+            background: linear-gradient(135deg, #8b5cf6 0%, #ec4899 100%);
+            color: white;
+            border: none;
+            border-radius: 20px;
+            font-size: 1.15em;
+            font-weight: 600;
+            font-family: 'Poppins', sans-serif;
+            cursor: pointer;
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            box-shadow: 0 10px 30px rgba(139, 92, 246, 0.4);
+            position: relative;
+            overflow: hidden;
+        }
+
+        #searchBtn::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 0;
+            height: 0;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 50%;
+            transform: translate(-50%, -50%);
+            transition: width 0.6s, height 0.6s;
+        }
+
+        #searchBtn:hover::before {
+            width: 300px;
+            height: 300px;
+        }
+
+        #searchBtn:hover {
+            transform: translateY(-3px) scale(1.05);
+            box-shadow: 0 15px 40px rgba(139, 92, 246, 0.5);
+        }
+
+        #searchBtn:active {
+            transform: translateY(-1px) scale(1.02);
+        }
+
+        #searchBtn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .error-alert {
+            background: linear-gradient(135deg, rgba(239, 68, 68, 0.2) 0%, rgba(220, 38, 38, 0.2) 100%);
+            border: 1px solid #ef4444;
+            color: #fecaca;
+            padding: 20px;
+            border-radius: 15px;
+            margin-top: 20px;
+            font-size: 0.95em;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            animation: slideIn 0.3s ease;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(-10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .quick-try {
+            text-align: center;
+            margin-top: 30px;
+            position: relative;
+            z-index: 1;
+        }
+
+        .quick-try p {
+            color: #a78bfa;
+            margin-bottom: 15px;
+            font-weight: 500;
+            font-size: 0.95em;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .movie-tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            justify-content: center;
+        }
+
+        .movie-tag {
+            padding: 12px 24px;
+            background: rgba(139, 92, 246, 0.15);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(139, 92, 246, 0.3);
+            border-radius: 25px;
+            color: #c4b5fd;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 500;
+            font-size: 0.9em;
+        }
+
+        .movie-tag:hover {
+            background: rgba(139, 92, 246, 0.3);
+            border-color: #8b5cf6;
+            color: white;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(139, 92, 246, 0.3);
+        }
+
+        /* Results Section */
+        .results {
+            animation: fadeInUp 0.6s ease;
+        }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .results-header {
+            text-align: center;
+            margin-bottom: 50px;
+        }
+
+        .results-header h2 {
+            font-family: 'Playfair Display', serif;
+            font-size: 2.8em;
+            font-weight: 700;
+            background: linear-gradient(135deg, #8b5cf6 0%, #ec4899 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 10px;
+        }
+
+        .results-subtitle {
+            color: #a78bfa;
+            font-size: 1.1em;
+            font-weight: 300;
+        }
+
+        .movies-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(400px, 1fr));
+            gap: 30px;
+        }
+
+        .movie-card {
+            background: linear-gradient(135deg, rgba(139, 92, 246, 0.08) 0%, rgba(236, 72, 153, 0.08) 100%);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(139, 92, 246, 0.2);
+            border-radius: 25px;
+            padding: 30px;
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            cursor: pointer;
+            position: relative;
+            overflow: hidden;
+            animation: cardSlideIn 0.5s ease forwards;
+            opacity: 0;
+        }
+
+        @keyframes cardSlideIn {
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .movie-card:nth-child(1) { animation-delay: 0.1s; transform: translateY(20px); }
+        .movie-card:nth-child(2) { animation-delay: 0.2s; transform: translateY(20px); }
+        .movie-card:nth-child(3) { animation-delay: 0.3s; transform: translateY(20px); }
+        .movie-card:nth-child(4) { animation-delay: 0.4s; transform: translateY(20px); }
+        .movie-card:nth-child(5) { animation-delay: 0.5s; transform: translateY(20px); }
+        .movie-card:nth-child(6) { animation-delay: 0.6s; transform: translateY(20px); }
+
+        .movie-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, rgba(139, 92, 246, 0.1) 0%, rgba(236, 72, 153, 0.1) 100%);
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .movie-card:hover::before {
+            opacity: 1;
+        }
+
+        .movie-card:hover {
+            transform: translateY(-10px) scale(1.02);
+            border-color: #8b5cf6;
+            box-shadow: 0 20px 60px rgba(139, 92, 246, 0.3);
+        }
+
+        .movie-rank {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            width: 45px;
+            height: 45px;
+            background: linear-gradient(135deg, #8b5cf6 0%, #ec4899 100%);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 1.2em;
+            box-shadow: 0 5px 15px rgba(139, 92, 246, 0.4);
+        }
+
+        .movie-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: start;
+            margin-bottom: 20px;
+            margin-left: 60px;
+        }
+
+        .movie-title {
+            font-size: 1.4em;
+            font-weight: 600;
+            color: #ffffff;
+            line-height: 1.3;
+            flex: 1;
+        }
+
+        .similarity-badge {
+            background: linear-gradient(135deg, #f59e0b 0%, #ef4444 100%);
+            color: white;
+            padding: 8px 18px;
+            border-radius: 20px;
+            font-weight: 600;
+            font-size: 0.95em;
+            box-shadow: 0 5px 15px rgba(245, 158, 11, 0.3);
+            white-space: nowrap;
+            margin-left: 10px;
+        }
+
+        .movie-details {
+            color: #e0e7ff;
+            font-size: 0.95em;
+            line-height: 1.8;
+            margin-bottom: 20px;
+        }
+
+        .movie-details div {
+            margin-bottom: 10px;
+            display: flex;
+            gap: 8px;
+        }
+
+        .label {
+            color: #8b5cf6;
+            font-weight: 600;
+            min-width: 70px;
+        }
+
+        .value {
+            color: #c4b5fd;
+            flex: 1;
+        }
+
+        .tagline {
+            color: #a78bfa;
+            font-style: italic;
+            margin-top: 20px;
+            padding-top: 20px;
+            border-top: 1px solid rgba(139, 92, 246, 0.2);
+            font-size: 0.95em;
+            line-height: 1.5;
+        }
+
+        .similarity-bar {
+            width: 100%;
+            height: 10px;
+            background: rgba(139, 92, 246, 0.2);
+            border-radius: 10px;
+            margin-top: 20px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .similarity-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #8b5cf6 0%, #ec4899 50%, #f59e0b 100%);
+            border-radius: 10px;
+            transition: width 1.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            box-shadow: 0 0 20px rgba(139, 92, 246, 0.5);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .similarity-fill::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.3), transparent);
+            animation: shimmer 2s infinite;
+        }
+
+        @keyframes shimmer {
+            0% { transform: translateX(-100%); }
+            100% { transform: translateX(100%); }
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 100px 20px;
+            animation: fadeIn 0.5s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        .empty-icon {
+            font-size: 120px;
+            margin-bottom: 30px;
+            opacity: 0.3;
+        }
+
+        .empty-state h3 {
+            font-size: 2em;
+            font-weight: 600;
+            color: #a78bfa;
+            margin-bottom: 15px;
+        }
+
+        .empty-state p {
+            font-size: 1.2em;
+            color: #6b7280;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 80px 20px;
+            animation: fadeIn 0.5s ease;
+        }
+
+        .loading-spinner {
+            width: 80px;
+            height: 80px;
+            border: 5px solid rgba(139, 92, 246, 0.2);
+            border-top: 5px solid #8b5cf6;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 30px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .loading h3 {
+            font-size: 1.8em;
+            color: #8b5cf6;
+            margin-bottom: 10px;
+        }
+
+        .loading p {
+            color: #a78bfa;
+            font-size: 1.1em;
+        }
+
+        .offline-state {
+            background: linear-gradient(135deg, rgba(239, 68, 68, 0.1) 0%, rgba(220, 38, 38, 0.1) 100%);
+            border: 2px solid #ef4444;
+            border-radius: 25px;
+            padding: 60px;
+            text-align: center;
+            animation: fadeIn 0.5s ease;
+        }
+
+        .offline-state h3 {
+            font-size: 2.5em;
+            color: #ef4444;
+            margin-bottom: 20px;
+        }
+
+        .offline-state p {
+            font-size: 1.2em;
+            color: #fca5a5;
+            margin-bottom: 30px;
+        }
+
+        .offline-state code {
+            background: rgba(0, 0, 0, 0.3);
+            padding: 20px 30px;
+            border-radius: 15px;
+            display: inline-block;
+            color: #10b981;
+            font-size: 1.1em;
+            font-family: 'Courier New', monospace;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+        }
+
+        /* Responsive Design */
+        @media (max-width: 768px) {
+            .logo h1 {
+                font-size: 2.5em;
+            }
+
+            .search-container {
+                flex-direction: column;
+            }
+
+            .movies-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .search-section {
+                padding: 30px 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="bg-animation"></div>
+    
+    <div class="container">
+        <!-- Header -->
+        <div class="header">
+            <div class="logo">
+                <div class="logo-icon">🎬</div>
+                <h1>CineMatch</h1>
+            </div>
+            <p class="subtitle">AI-POWERED MOVIE RECOMMENDATIONS</p>
+            <div class="status-badge">
+                <div class="status-dot" id="statusDot"></div>
+                <span id="statusText">Checking System...</span>
+            </div>
+        </div>
+
+        <!-- Search Section -->
+        <div class="search-section">
+            <div class="search-container">
+                <input 
+                    type="text" 
+                    id="movieInput" 
+                    placeholder="Enter your favorite movie..."
+                    onkeypress="if(event.key==='Enter') searchMovie()"
+                >
+                <button id="searchBtn" onclick="searchMovie()">
+                    <span style="position: relative; z-index: 1;">Discover Movies</span>
+                </button>
+            </div>
+            
+            <div id="errorDiv" style="display: none;"></div>
+
+            <div class="quick-try" id="quickTry" style="display: none;">
+                <p>Popular Searches</p>
+                <div class="movie-tags" id="movieTags"></div>
+            </div>
+        </div>
+
+        <!-- Results Container -->
+        <div id="resultsContainer"></div>
+    </div>
+
+    <script>
+        const API_URL = 'http://localhost:5000/api';
+        let systemReady = false;
+        let allMovies = [];
+
+        window.addEventListener('load', () => {
+            checkHealth();
+            loadAllMovies();
+        });
+
+        async function checkHealth() {
+            try {
+                const response = await fetch(`${API_URL}/health`);
+                const data = await response.json();
+                
+                if (data.status === 'ready') {
+                    systemReady = true;
+                    document.getElementById('statusDot').className = 'status-dot';
+                    document.getElementById('statusText').textContent = `System Ready • ${data.total_movies} Movies`;
+                    document.getElementById('searchBtn').disabled = false;
+                } else {
+                    showOfflineState();
+                }
+            } catch (error) {
+                showOfflineState();
+            }
+        }
+
+        async function loadAllMovies() {
+            try {
+                const response = await fetch(`${API_URL}/movies`);
+                const data = await response.json();
+                allMovies = data.movies || [];
+                
+                if (allMovies.length > 0) {
+                    showQuickTry();
+                }
+            } catch (error) {
+                console.error('Failed to load movies:', error);
+            }
+        }
+
+        function showQuickTry() {
+            const quickTry = document.getElementById('quickTry');
+            const movieTags = document.getElementById('movieTags');
+            
+            quickTry.style.display = 'block';
+            movieTags.innerHTML = '';
+            
+            allMovies.slice(0, 6).forEach(movie => {
+                const tag = document.createElement('button');
+                tag.className = 'movie-tag';
+                tag.textContent = movie;
+                tag.onclick = () => {
+                    document.getElementById('movieInput').value = movie;
+                };
+                movieTags.appendChild(tag);
+            });
+        }
+
+        function showOfflineState() {
+            systemReady = false;
+            document.getElementById('statusDot').className = 'status-dot offline';
+            document.getElementById('statusText').textContent = 'System Offline';
+            document.getElementById('searchBtn').disabled = true;
+            
+            document.getElementById('resultsContainer').innerHTML = `
+                <div class="offline-state">
+                    <h3>⚠️ Backend Not Connected</h3>
+                    <p>Please start the Flask server to begin discovering movies</p>
+                    <code>python app.py</code>
+                </div>
+            `;
+        }
+
+        async function searchMovie() {
+            const movieName = document.getElementById('movieInput').value.trim();
+            const errorDiv = document.getElementById('errorDiv');
+            const resultsContainer = document.getElementById('resultsContainer');
+            
+            errorDiv.style.display = 'none';
+            errorDiv.innerHTML = '';
+            
+            if (!movieName) {
+                showError('⚠️ Please enter a movie name');
+                return;
+            }
+            
+            if (!systemReady) {
+                showError('❌ System is not ready. Please check if Flask server is running.');
+                return;
+            }
+            
+            resultsContainer.innerHTML = `
+                <div class="loading">
+                    <div class="loading-spinner"></div>
+                    <h3>Analyzing Your Taste</h3>
+                    <p>Finding perfect matches...</p>
+                </div>
+            `;
+            
+            document.getElementById('searchBtn').disabled = true;
+            const originalText = document.getElementById('searchBtn').innerHTML;
+            document.getElementById('searchBtn').innerHTML = '<span style="position: relative; z-index: 1;">Searching...</span>';
+            
+            try {
+                const response = await fetch(`${API_URL}/recommend`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        movie_name: movieName,
+                        num_recommendations: 6
+                    })
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok) {
+                    displayRecommendations(data.searched_movie, data.recommendations);
+                } else {
+                    showError('❌ ' + (data.error || 'Failed to get recommendations'));
+                    resultsContainer.innerHTML = '';
+                }
+            } catch (error) {
+                showError('❌ Failed to connect to server. Make sure Flask backend is running on port 5000.');
+                resultsContainer.innerHTML = '';
+                console.error('Error:', error);
+            } finally {
+                document.getElementById('searchBtn').disabled = false;
+                document.getElementById('searchBtn').innerHTML = originalText;
+            }
+        }
+
+        function showError(message) {
+            const errorDiv = document.getElementById('errorDiv');
+            errorDiv.className = 'error-alert';
+            errorDiv.innerHTML = `<span style="font-size: 1.5em;">⚠️</span><span>${message}</span>`;
+            errorDiv.style.display = 'flex';
+        }
+
+        function displayRecommendations(searchedMovie, recommendations) {
+            const resultsContainer = document.getElementById('resultsContainer');
+            
+            let html = `
+                <div class="results">
+                    <div class="results-header">
+                        <h2>Perfect Matches</h2>
+                        <p class="results-subtitle">Based on "${searchedMovie}"</p>
+                    </div>
+                    <div class="movies-grid">
+            `;
+            
+            recommendations.forEach((movie, index) => {
+                const similarity = (movie.similarity * 100).toFixed(0);
+                
+                html += `
+                    <div class="movie-card">
+                        <div class="movie-rank">${index + 1}</div>
+                        <div class="movie-header">
+                            <div class="movie-title">${movie.title}</div>
+                            <div class="similarity-badge">⭐ ${similarity}%</div>
+                        </div>
+                        <div class="movie-details">
+                            <div><span class="label">Genre:</span> <span class="value">${movie.genres || 'Not Available'}</span></div>
+                            <div><span class="label">Director:</span> <span class="value">${movie.director || 'Not Available'}</span></div>
+                            <div><span class="label">Cast:</span> <span class="value">${movie.cast ? movie.cast.split(' ').slice(0, 3).join(', ') : 'Not Available'}</span></div>
+                            ${movie.tagline ? `<div class="tagline">"${movie.tagline}"</div>` : ''}
+                        </div>
+                        <div class="similarity-bar">
+                            <div class="similarity-fill" style="width: ${similarity}%"></div>
+                        </div>
+                    </div>
+                `;
+            });
+            
+            html += `</div></div>`;
+            resultsContainer.innerHTML = html;
+        }
+    </script>
+</body>
+</html>
